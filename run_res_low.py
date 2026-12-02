@@ -289,25 +289,35 @@ for mode in modes:
             print(N_lines_crires)
             print(N_lines_mich)
 
-            N_lines_fact = N_lines_mich/N_lines_crires
-            rel_blaze_eff = 1.49 #average from the Mich ETC, improvement over CRIRES
-            res_SNR_gain = np.sqrt(92000/((RES_L_mich + RES_M_mich)/2)) #vs R=92,000 CRIRES. can turn off if needed.
-            throughput_fact = res_SNR_gain* rel_blaze_eff
 
+            N_lines_fact = (N_lines_mich / N_lines_crires)
 
+            rel_blaze_eff = 1.49
+            res_SNR_gain = np.sqrt(92000 / ((RES_L_mich + RES_M_mich) / 2))
+            throughput_fact = res_SNR_gain * rel_blaze_eff
 
+            # Photon-noise-dominated regime
+            F_star = 100
+            K = 100.0
+            sigma_bg = 1e4
 
-            ### if we want to use the ERIS PSF...
-            if obs_type == 'directly-imaged': contrast_fact = 2e-3/8e-5 #improvement in raw contrast from ERIS PSF in L-prime vs CRIRES+ at 3.8 microns (both for beta pic in 3h on-sky exposures). have to make an assumption on seperation, so 1 arcsec chosen.
-            elif obs_type =='short-period': contrast_fact = 2 #from the improvement in strehl with the DSM PSF vs the CRIRES MACAO (again measured for beta pic for both instruments). For ~90% encerciled energy, extracted noise for ERIS PSF is approx 2 times less
+            # Relative S/N from stellar and background photon noise
+            SN_ratio = ((F_star / K + sigma_bg)/ (F_star / (K * np.sqrt(30)) + sigma_bg/ 2) )**0.5
 
-            print(f'MICH vs CRIRES throughput: {throughput_fact}')                                                                                                                                        
+            SN_ratio_short_period = ((F_star + sigma_bg)/ (F_star + sigma_bg/ 2))**0.5
+
+            if obs_type == 'directly-imaged':
+                contrast_fact = SN_ratio
+            elif obs_type == 'short-period':
+                contrast_fact = SN_ratio_short_period
+
+            print(f'MICH vs CRIRES throughput: {throughput_fact}')
             print(f'MICH vs CRIRES wavelength coverage: {N_lines_fact}')
             print(f'MICH vs CRIRES contrast: {contrast_fact}')
-            
-            snr_improv = np.sqrt(N_lines_fact) *np.sqrt(throughput_fact) * np.sqrt(contrast_fact) #S_to_noise scaling vs crires for michelangelo, for this particulat model
-            print(f'S/N factor improvement for Michelangelo vs CRIRES+: {snr_improv} for {name} mode {mol} molecule') #for context, the S/N factor improvement for METIS is ~8, for similarly hand-wavey scalings. MICH would have ~20x the wavelength coverage of METIS, which is the main drive here.  
 
+            snr_improv = (np.sqrt(N_lines_fact)* np.sqrt(throughput_fact)* contrast_fact)
+
+            print(f'S/N factor improvement for Michelangelo vs CRIRES+: {snr_improv} for {name} mode {mol} molecule')
             snr_improv_array[i, j] = snr_improv #save the value
 
 
